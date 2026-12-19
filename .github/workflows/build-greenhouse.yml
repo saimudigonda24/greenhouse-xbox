@@ -127,3 +127,57 @@ jobs:
           name: compilation-log
           path: compile.log
           if-no-files-found: ignore
+
+      - name: Build and link Greenhouse executable
+        run: |
+          set -euo pipefail
+
+          mkdir -p artifacts/msix_stage_launcher
+
+          SDK="$PWD/toolchain/xwin-sdk"
+          INC="$SDK/sdk/include/10.0.26100"
+
+          clang-cl \
+            --target=x86_64-pc-windows-msvc \
+            -fuse-ld=lld-link \
+            /std:c++20 /EHsc /MT /O2 \
+            '/DGH_PKG_FAMILY="Greenhouse.Launcher_mgw46vk3ppz9w"' \
+            /DGH_LAUNCHER \
+            /DGH_REPO_DEV_KEY \
+            /DGH_X86_GUEST \
+            /D_CRT_SECURE_NO_WARNINGS \
+            /imsvc "$SDK/crt/include" \
+            /imsvc "$INC/ucrt" \
+            /imsvc "$INC/um" \
+            /imsvc "$INC/shared" \
+            /imsvc "$SDK/sdk/include/cppwinrt" \
+            /imsvc "$PWD/toolchain/wdk-inc" \
+            /I "$PWD/corpus/vendor/qrcodegen" \
+            src/loader/guest_loader.cpp \
+            corpus/vendor/qrcodegen/qrcodegen.c \
+            -o artifacts/msix_stage_launcher/p0_spike_host.exe \
+            /link \
+            /libpath:"$SDK/crt/lib/x86_64" \
+            /libpath:"$SDK/sdk/lib/um/x86_64" \
+            /libpath:"$SDK/sdk/lib/ucrt/x86_64" \
+            WindowsApp.lib \
+            d3d11.lib d3d12.lib dxgi.lib \
+            ws2_32.lib d2d1.lib dwrite.lib \
+            gdi32.lib user32.lib windowscodecs.lib \
+            winhttp.lib bcrypt.lib \
+            /SUBSYSTEM:WINDOWS \
+            /ENTRY:mainCRTStartup \
+            /APPCONTAINER \
+            /MAP:artifacts/greenhouse.map
+
+          ls -lh artifacts/msix_stage_launcher/
+
+      - name: Upload compiled Greenhouse
+        uses: actions/upload-artifact@v4
+        with:
+          name: Greenhouse-Patched-Executable
+          path: |
+            artifacts/msix_stage_launcher/p0_spike_host.exe
+            artifacts/greenhouse.map
+          if-no-files-found: error
+
