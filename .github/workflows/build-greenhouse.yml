@@ -24,7 +24,6 @@ jobs:
         run: |
           grep -n 'FOLDERID_RoamingAppData' src/loader/guest_loader.cpp
           wc -l src/loader/guest_loader.cpp
-          tail -n 10 src/loader/guest_loader.cpp
 
       - name: Install build dependencies
         run: |
@@ -61,10 +60,56 @@ jobs:
             ln -sfn "../$dir" "$SDK/10.0.26100/$dir"
           done
 
+      - name: Download Windows Driver Kit
+        run: |
+          VERSION=10.0.26100.6584
+          PACKAGE=microsoft.windows.wdk.x64
+
+          curl -fL --retry 3 \
+            "https://api.nuget.org/v3-flatcontainer/$PACKAGE/$VERSION/$PACKAGE.$VERSION.nupkg" \
+            -o /tmp/wdk.zip
+
+          unzip -q /tmp/wdk.zip -d /tmp/wdk
+
+          mkdir -p toolchain/wdk-inc
+
+          for header in d3dumddi.h d3d10umddi.h; do
+            FILE=$(find /tmp/wdk -iname "$header" -print -quit)
+
+            if [ -z "$FILE" ]; then
+              echo "Missing WDK header: $header"
+              exit 1
+            fi
+
+            cp "$FILE" "toolchain/wdk-inc/$header"
+          done
+
+          ls -lh toolchain/wdk-inc
+
       - name: Verify compiler
         run: |
           which clang-cl
           clang-cl --version
 
       - name: Compile Greenhouse
-        run: bash toolchain/check-launcher.sh
+        run: |
+          set -o pipefail
+
+          bash toolchain/check-launcher.sh \
+            /D_CRT_SECURE_NO_WARNINGS \
+            2>&1 | tee compile.log
+
+      - name: Show compilation errors
+        if: failure()
+        run: |
+          if [ -f compile.log ]; then
+            grep -nE 'error:|fatal error:' compile.log || true
+          fi
+
+      - name: Upload compilation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compilation-log
+          path: compile.log
+          if-no-files-found: ignore
