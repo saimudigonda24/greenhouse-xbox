@@ -2210,11 +2210,12 @@ static HRESULT WINAPI Bed_SHGetKnownFolderPath(const GUID& rfid, DWORD flags, HA
     // real machine these are distinct directories and a guest that keys off two of them
     // must not find them aliased.
     static const struct { DWORD d1; const wchar_t* sub; const char* name; } kRedirects[] = {
-        { 0x5E6C858F, L"ghhome",        "FOLDERID_Profile"     },
-        { 0x62AB5D82, L"ghprogramdata", "FOLDERID_ProgramData" },
-        { 0xFDD39AD0, L"ghdocuments",   "FOLDERID_Documents"   },
-        { 0x4C5C32FF, L"ghsavedgames",  "FOLDERID_SavedGames"  },
-    };
+    { 0x5E6C858F, L"ghhome",          "FOLDERID_Profile"       },
+    { 0x62AB5D82, L"ghprogramdata",   "FOLDERID_ProgramData"   },
+    { 0xFDD39AD0, L"ghdocuments",     "FOLDERID_Documents"     },
+    { 0x4C5C32FF, L"ghsavedgames",    "FOLDERID_SavedGames"    },
+    { 0x3EB685DB, L"ghroamingappdata", "FOLDERID_RoamingAppData" },
+};
     for (const auto& r : kRedirects){
         if (!out || rfid.Data1 != r.d1) continue;
         std::wstring dir = std::wstring(kLocalState) + r.sub;
