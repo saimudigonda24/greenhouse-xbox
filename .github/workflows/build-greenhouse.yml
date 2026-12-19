@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-      - fix/roaming-appdata
 
 permissions:
   contents: read
@@ -16,10 +15,43 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - name: Checkout patched source
+      - name: Checkout original source
         uses: actions/checkout@v4
         with:
-          ref: fix/roaming-appdata
+          ref: main
+
+      - name: Apply Roaming AppData patch
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          p = Path("src/loader/guest_loader.cpp")
+          source = p.read_bytes()
+
+          needle = b'"FOLDERID_SavedGames"  },'
+          addition = (
+              b'\n        { 0x3EB685DB, '
+              b'L"ghroamingappdata", '
+              b'"FOLDERID_RoamingAppData" },'
+          )
+
+          assert source.count(needle) == 1, \
+              "Expected redirect entry not found"
+
+          patched = source.replace(
+              needle, needle + addition, 1
+          )
+
+          assert len(patched) == len(source) + len(addition)
+
+          p.write_bytes(patched)
+          print("Patch applied successfully")
+          print("Original bytes:", len(source))
+          print("Patched bytes:", len(patched))
+          PY
+
+          git diff --stat
+          git diff -- src/loader/guest_loader.cpp
 
       - name: Install build dependencies
         run: |
@@ -33,7 +65,6 @@ jobs:
       - name: Configure LLVM
         run: |
           echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
-          ls /usr/lib/llvm-18/bin
 
       - name: Install Rust
         run: |
@@ -56,8 +87,6 @@ jobs:
           for dir in ucrt um shared winrt; do
             ln -sfn "../$dir" "$SDK/10.0.26100/$dir"
           done
-
-          ls -la "$SDK/10.0.26100"
 
       - name: Verify compiler
         run: |
