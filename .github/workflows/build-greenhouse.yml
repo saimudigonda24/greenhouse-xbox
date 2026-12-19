@@ -36,7 +36,21 @@ jobs:
 
       - name: Configure LLVM
         run: |
+          sudo apt-get install -y clang-19 llvm-19 lld-19
+          mkdir -p "$HOME/llvm-bin"
+
+          CLANG=$(command -v clang-19)
+          test -x "$CLANG"
+
+          ln -sf "$CLANG" "$HOME/llvm-bin/clang-cl"
+          ln -sf "$CLANG" "$HOME/llvm-bin/clang"
+
           echo "/usr/lib/llvm-19/bin" >> "$GITHUB_PATH"
+          echo "$HOME/llvm-bin" >> "$GITHUB_PATH"
+
+          "$HOME/llvm-bin/clang-cl" --version
+          ls -la "$HOME/llvm-bin"
+
 
       - name: Install Rust
         run: |
