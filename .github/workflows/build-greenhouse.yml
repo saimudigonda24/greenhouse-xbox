@@ -25,10 +25,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            clang llvm lld \
+            clang-18 llvm-18 lld-18 \
             build-essential cmake \
             curl unzip python3 \
             pkg-config libssl-dev
+
+      - name: Configure LLVM
+        run: |
+          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+          ls /usr/lib/llvm-18/bin
 
       - name: Install Rust
         run: |
@@ -43,14 +48,21 @@ jobs:
           xwin --accept-license splat \
             --output toolchain/xwin-sdk
 
-      - name: Inspect SDK
+      - name: Fix SDK directory layout
         run: |
-          ls -la toolchain/xwin-sdk
-          find toolchain/xwin-sdk/sdk/include \
-            -maxdepth 2 -type d
+          SDK="$PWD/toolchain/xwin-sdk/sdk/include"
+          mkdir -p "$SDK/10.0.26100"
 
-      - name: Compiler version
-        run: clang-cl --version
+          for dir in ucrt um shared winrt; do
+            ln -sfn "../$dir" "$SDK/10.0.26100/$dir"
+          done
+
+          ls -la "$SDK/10.0.26100"
+
+      - name: Verify compiler
+        run: |
+          which clang-cl
+          clang-cl --version
 
       - name: Compile Greenhouse
         run: bash toolchain/check-launcher.sh
