@@ -29,14 +29,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            clang-18 llvm-18 lld-18 \
+            clang-19 llvm-19 lld-19 \
             build-essential cmake \
             curl unzip python3 \
             pkg-config libssl-dev
 
       - name: Configure LLVM
         run: |
-          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+          echo "/usr/lib/llvm-19/bin" >> "$GITHUB_PATH"
 
       - name: Install Rust
         run: |
